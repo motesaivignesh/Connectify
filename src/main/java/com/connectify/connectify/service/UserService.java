@@ -1,4 +1,5 @@
 package com.connectify.connectify.service;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -11,27 +12,36 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder; 
+    private final PasswordEncoder passwordEncoder;
     public User registerUser(User user) {
-
-    if (userRepository.existsByEmail(user.getEmail())) {
-        throw new IllegalArgumentException(
-            "Email already registered"
+        if (userRepository.existsByEmail(user.getEmail())) {
+            throw new IllegalArgumentException(
+                "Email already registered"
+            );
+        }
+        if (userRepository.existsByUsername(user.getUsername())) {
+            throw new IllegalArgumentException(
+                "Username already taken"
+            );
+        }
+        user.setId(null);
+        user.setPassword(
+            passwordEncoder.encode(user.getPassword())
         );
+        return userRepository.save(user);
     }
-
-    if (userRepository.existsByUsername(user.getUsername())) {
-        throw new IllegalArgumentException(
-            "Username already taken"
-        );
+    public User loginUser(String email, String password) {
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() ->
+                new IllegalArgumentException(
+                    "Invalid email or password"
+                )
+            );
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException(
+                "Invalid email or password"
+            );
+        }
+        return user;
     }
-
-    user.setId(null);
-
-    user.setPassword(
-        passwordEncoder.encode(user.getPassword())
-    );
-
-    return userRepository.save(user);
-}
 }
