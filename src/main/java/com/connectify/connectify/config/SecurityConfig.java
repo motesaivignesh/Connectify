@@ -13,9 +13,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import com.connectify.connectify.security.CustomUserDetailsService;
 import com.connectify.connectify.security.JwtAuthenticationFilter;
+import com.connectify.connectify.security.SecurityErrorHandler;
 import com.connectify.connectify.service.JwtService;
 
-import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.DispatcherType;
 
 @Configuration
 public class SecurityConfig {
@@ -29,7 +30,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtService jwtService,
-            CustomUserDetailsService userDetailsService)
+            CustomUserDetailsService userDetailsService,
+            SecurityErrorHandler securityErrorHandler)
             throws Exception {
 
         JwtAuthenticationFilter jwtAuthenticationFilter =
@@ -52,20 +54,28 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+
+                .dispatcherTypeMatchers(
+                    DispatcherType.ERROR
+                ).permitAll()
+
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/signup",
                     "/api/auth/login"
                 ).permitAll()
+
                 .anyRequest().authenticated()
             )
 
             .exceptionHandling(exception -> exception
+
                 .authenticationEntryPoint(
-                    (request, response, authException) ->
-                        response.setStatus(
-                            HttpServletResponse.SC_UNAUTHORIZED
-                        )
+                    securityErrorHandler
+                )
+
+                .accessDeniedHandler(
+                    securityErrorHandler
                 )
             )
 

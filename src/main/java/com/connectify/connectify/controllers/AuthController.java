@@ -2,15 +2,20 @@ package com.connectify.connectify.controllers;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import com.connectify.connectify.dto.SignupRequest;
-import com.connectify.connectify.dto.SignupResponse;
 import com.connectify.connectify.dto.LoginRequest;
 import com.connectify.connectify.dto.LoginResponse;
+import com.connectify.connectify.dto.SignupRequest;
+import com.connectify.connectify.dto.SignupResponse;
 import com.connectify.connectify.model.User;
-import com.connectify.connectify.service.UserService;
 import com.connectify.connectify.service.JwtService;
+import com.connectify.connectify.service.UserService;
+
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -21,10 +26,9 @@ public class AuthController {
     private final UserService userService;
     private final JwtService jwtService;
 
-    // Signup API
     @PostMapping("/signup")
     public ResponseEntity<SignupResponse> signup(
-            @RequestBody SignupRequest request) {
+            @Valid @RequestBody SignupRequest request) {
 
         User user = new User();
 
@@ -51,31 +55,14 @@ public class AuthController {
                 .body(response);
     }
 
-    // Login API
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
-            @RequestBody LoginRequest request) {
+            @Valid @RequestBody LoginRequest request) {
 
-        User user;
-
-        try {
-            user = userService.loginUser(
-                request.getEmail(),
-                request.getPassword()
-            );
-
-        } catch (IllegalArgumentException e) {
-
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body(new LoginResponse(
-                        null,
-                        null,
-                        null,
-                        "Invalid email or password",
-                        null
-                    ));
-        }
+        User user = userService.loginUser(
+            request.getEmail(),
+            request.getPassword()
+        );
 
         String token = jwtService.generateToken(
             user.getEmail()
